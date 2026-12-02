@@ -160,4 +160,6 @@ MEDIA_URL = "/media/"
 
 STOC_MIN = 5
 PROD_PER_PAG = 5
+DURATA_LOGIN = 86400
+AUTH_USER_MODEL = "echipament_fotbal.Utilizator"
 

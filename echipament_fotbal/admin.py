@@ -1,8 +1,9 @@
 from django.contrib import admin
-from .models import Brand, Categorie, Magazin, Produs, Raion, DisponibilIn
+from .models import Brand, Categorie, Magazin, Produs, Raion, DisponibilIn, Utilizator, Profil, Departament, Angajat, Voucher, Comanda, ComandaProdus, Review, Favorite
 from django.utils.html import format_html
 import csv
 from django.http import HttpResponse
+from django.contrib.auth.admin import UserAdmin
 
 admin.site.site_title = "Goal Gear Admin"
 admin.site.site_header = "Administrare Goal Gear"
@@ -85,3 +86,18 @@ class ProdusAdmin(admin.ModelAdmin):
         if obj.in_promotie:
             return format_html('<b style="color: {};">{} lei - PROMO</b>', "green", obj.pret)
         return format_html('<b style="color: {};">{} lei</b>', "red", obj.pret)
+
+@admin.register(Utilizator)
+class UtilizatorAdmin(UserAdmin):
+    fieldsets = UserAdmin.fieldsets + (
+        ("Date Suplimentare", {"fields" : ("telefon", "data_nasterii", "oras", "tara")}),
+    )
+
+admin.site.register(Profil)
+admin.site.register(Departament)
+admin.site.register(Angajat)
+admin.site.register(Voucher)
+admin.site.register(Comanda)
+admin.site.register(ComandaProdus)
+admin.site.register(Review)
+admin.site.register(Favorite)

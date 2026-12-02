@@ -1,6 +1,70 @@
 from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.urls import reverse
+from django.contrib.auth.models import AbstractUser
+
+class Utilizator(AbstractUser):
+    telefon = models.CharField(max_length=15, null=True, blank=True)
+    data_nasterii = models.DateField(null=True, blank=True)
+    oras = models.CharField(max_length=50, null=True, blank=True)
+    tara = models.CharField(max_length=50, null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Utilizator"
+        verbose_name_plural = "Utilizatori"
+
+    def __str__(self):
+        return self.username
+
+class Profil(models.Model):
+    utilizator = models.OneToOneField(Utilizator, on_delete=models.CASCADE, related_name="profil")
+    echipa_favorita = models.CharField(max_length=50, null=True, blank=True)
+    poza_profil = models.ImageField(upload_to="profiluri/", null=True, blank=True)
+    strada = models.CharField(max_length=100, null=True, blank=True)
+    marime_preferata = models.CharField(max_length=10, null=True, blank=True)
+    cod_postal = models.CharField(max_length=6, null=True, blank=True)
+
+    class Meta:
+        verbose_name='Profil'
+        verbose_name_plural='Profiluri'
+
+    def __str__(self):
+        return f"Profil {self.utilizator.username}"
+
+
+class Departament(models.Model):
+    nume = models.CharField(max_length=50, unique=True)
+    descriere = models.TextField(null=True, blank=True)
+    sef = models.OneToOneField("Angajat", on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="departament_condus")
+
+    class Meta:
+        verbose_name='Departament'
+        verbose_name_plural='Departamente'
+
+    def __str__(self):
+        return self.nume
+
+
+class Angajat(models.Model):
+    utilizator = models.OneToOneField(Utilizator, on_delete=models.CASCADE, related_name="angajat")
+    departament = models.ForeignKey(Departament, on_delete=models.PROTECT, related_name="angajati")
+    functie = models.CharField(max_length=50)
+    salariu = models.DecimalField(max_digits=10, decimal_places=2)
+    data_angajare = models.DateField()
+
+    class Meta:
+        verbose_name='Angajat'
+        verbose_name_plural='Angajati'
+
+    def __str__(self):
+        return f"{self.utilizator.username} - {self.functie}"
+
+
+
+
+
+
 
 
 class Brand(models.Model):
@@ -223,3 +287,127 @@ class DisponibilIn(models.Model):
         ]
     def __str__(self):
         return f"{self.produs.nume} x{self.cantitate} - disponibil in {self.magazin.nume}"
+
+
+class Voucher(models.Model):
+    cod = models.CharField(max_length=50, unique=True)
+    procent_reducere = models.PositiveSmallIntegerField(help_text="Reducerea in procente (1-99)")
+    data_expirare = models.DateField(help_text="Data expirare")
+
+    class Meta:
+        verbose_name='Voucher'
+        verbose_name_plural='Vouchere'
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(procent_reducere__gte=1, procent_reducere__lt=100),
+                name="voucher_procent_valid",
+                violation_error_message="procentul introdus este invalid",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.cod} - (-{self.procent_reducere}%)"
+
+
+class Comanda(models.Model):
+    class Status(models.TextChoices):
+        PLASATA = "plasata", "Plasata"
+        IN_PROCESARE = "in_procesare", "In procesare"
+        EXPEDIATA = "expediata", "Expediata"
+        LIVRATA = "livrata", "Livrata"
+        ANULATA = "anulata", "Anulata"
+
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.SET_NULL, null=True, blank=True, related_name="comenzi")
+    voucher = models.ForeignKey(Voucher, on_delete=models.SET_NULL, null=True, blank=True, related_name="comenzi")
+    produse = models.ManyToManyField(Produs, through= "ComandaProdus", related_name="comenzi")
+    adresa_livrare = models.CharField(max_length=200)
+    data_comanda = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PLASATA)
+    livrare_curier = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Comanda"
+        verbose_name_plural = "Comenzi"
+        ordering = ["-data_comanda"]
+
+    def __str__(self):
+        return f"Comanda #{self.id} - {self.utilizator}"
+
+
+class ComandaProdus(models.Model):
+    comanda = models.ForeignKey(Comanda, on_delete=models.CASCADE)
+    produs = models.ForeignKey(Produs, on_delete=models.PROTECT)
+    cantitate = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name='Comanda produs'
+        verbose_name_plural='Produse comandate'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["comanda", "produs"],
+                name="comanda_produs_unic",
+                violation_error_message="nu ai voie sa comanzi acelasi produs de 2 ori"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(cantitate__gte=1),
+                name="comanda_cantitate_valida",
+                violation_error_message="Cantitatea selectata este invalida",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.produs.nume} x{self.cantitate} (comanda#{self.comanda.id})"
+
+class Review(models.Model):
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.CASCADE, related_name="reviewuri")
+    produs = models.ForeignKey(Produs, on_delete=models.CASCADE, related_name="reviewuri")
+    rating = models.PositiveSmallIntegerField(help_text="Nota de la 1 la 5")
+    comentariu = models.TextField(null=True, blank=True)
+    data_review = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name='Review'
+        verbose_name_plural='Reviewuri'
+        ordering = ["-data_review"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["utilizator", "produs"],
+                name="utilizator_produs_unic",
+                violation_error_message="Nu puteti da mai mult de un review aceluiasi produs"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(rating__gte=1, rating__lte=5),
+                name="review_rating_valid",
+                violation_error_message="Ratingul selectat este invalid",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.produs.nume} - {self.rating}/5 ({self.utilizator})"
+
+
+
+class Favorite(models.Model):
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.CASCADE, related_name="favorite")
+    produs = models.ForeignKey(Produs, on_delete=models.CASCADE, related_name="favorite")
+    data_adaugare = models.DateTimeField(auto_now_add=True)
+    notificare_reducere = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name='Favorite'
+        verbose_name_plural='Favorite'
+        ordering = ["-data_adaugare"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["utilizator", "produs"],
+                name="utilizator_produs_favorit_unic",
+                violation_error_message="Nu puteti adauga acelasi produs de mai multe ori la favorite"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.utilizator} - {self.produs.nume}"
+
+
+
+

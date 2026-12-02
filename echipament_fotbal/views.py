@@ -1,11 +1,13 @@
 from django.http import HttpResponse
 from datetime import datetime
 from urllib.parse import urlencode
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from .models import Produs, Categorie
 from django.core.mail import send_mail
 from django.conf import settings
 from django.core.paginator import Paginator
+from .forms import InregistrareForm, LoginForm
+from django.contrib.auth import login, logout
 
 zile=["Luni","Marti","Miercuri","Joi","Vineri","Sambata","Duminica"]
 luni=["Ianuarie","Februarie","Martie","Aprilie","Mai","Iunie","Iulie","August","Septembrie","Octombrie",
@@ -293,4 +295,41 @@ def trimite_mail(request):
         fail_silently=False,
     )
     return HttpResponse("Mail trimis!")
+
+
+def inregistrare(request):
+    acc = inregistreaza_accesare(request)
+    if request.method == "POST":
+        form = InregistrareForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            return redirect("login")
+    else:
+        form = InregistrareForm()
+    return render(request, "echipament_fotbal/inregistrare.html", {"form": form})
+
+
+def login_view(request):
+    acc = inregistreaza_accesare(request)
+    if request.method == "POST":
+        form = LoginForm(request, data=request.POST)
+        if form.is_valid():
+            utilizator = form.get_user()
+            login(request, utilizator)
+            if form.cleaned_data["ramane_logat"]:
+                request.session.set_expiry(settings.DURATA_LOGIN)
+            else:
+                request.session.set_expiry(0)
+            return redirect("index")
+    else:
+        form = LoginForm()
+    return render(request, "echipament_fotbal/login.html", {"form": form})
+
+
+
+def logout_view(request):
+    logout(request)
+    return redirect("index")
+
+
 

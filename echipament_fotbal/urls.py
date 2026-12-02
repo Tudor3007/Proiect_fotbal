@@ -15,5 +15,8 @@ urlpatterns = [
     path("trimite_mail", views.trimite_mail, name="trimite_mail"),
     path("produse/<int:id>", views.produs, name="produs"),
     path("categorii/<slug:slug>", views.categorie, name="categorie"),
+    path("inregistrare", views.inregistrare, name="inregistrare"),
+    path("login", views.login_view, name="login"),
+    path("logout", views.logout_view, name="logout"),
 
 ]
