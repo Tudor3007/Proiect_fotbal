@@ -2,12 +2,13 @@ from django.http import HttpResponse
 from datetime import datetime
 from urllib.parse import urlencode
 from django.shortcuts import render, get_object_or_404, redirect
-from .models import Produs, Categorie
+from .models import Produs, Categorie, Profil
 from django.core.mail import send_mail
 from django.conf import settings
 from django.core.paginator import Paginator
-from .forms import InregistrareForm, LoginForm
-from django.contrib.auth import login, logout
+from .forms import InregistrareForm, LoginForm, EditareForm
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 
 zile=["Luni","Marti","Miercuri","Joi","Vineri","Sambata","Duminica"]
 luni=["Ianuarie","Februarie","Martie","Aprilie","Mai","Iunie","Iulie","August","Septembrie","Octombrie",
@@ -309,6 +310,30 @@ def inregistrare(request):
     return render(request, "echipament_fotbal/inregistrare.html", {"form": form})
 
 
+def salveaza_date_sesiune(request, utilizator):
+    request.session["utilizator"] = {
+        "username": utilizator.username,
+        "prenume": utilizator.first_name,
+        "nume": utilizator.last_name,
+        "email": utilizator.email,
+        "telefon": utilizator.telefon,
+        "data_nasterii": str(utilizator.data_nasterii),
+        "oras": utilizator.oras,
+        "tara": utilizator.tara,
+    }
+    profil = Profil.objects.filter(utilizator=utilizator).first()
+    if profil:
+        request.session["profil"] = {
+            "echipa_favorita": profil.echipa_favorita,
+            "strada": profil.strada,
+            "marime_preferata": profil.marime_preferata,
+            "cod_postal": profil.cod_postal,
+            "poza_profil": profil.poza_profil.url if profil.poza_profil else "",
+        }
+    else:
+        request.session.pop("profil", None)
+
+
 def login_view(request):
     acc = inregistreaza_accesare(request)
     if request.method == "POST":
@@ -320,7 +345,8 @@ def login_view(request):
                 request.session.set_expiry(settings.DURATA_LOGIN)
             else:
                 request.session.set_expiry(0)
-            return redirect("index")
+            salveaza_date_sesiune(request, utilizator)
+            return redirect("profil")
     else:
         form = LoginForm()
     return render(request, "echipament_fotbal/login.html", {"form": form})
@@ -330,6 +356,52 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect("index")
+
+def profil(request):
+    acc = inregistreaza_accesare(request)
+    if "utilizator" not in request.session:
+        return redirect("login")
+    return render(request, "echipament_fotbal/profil.html",{
+        "utilizator": request.session["utilizator"],
+        "profil": request.session.get("profil"),
+    })
+
+def schimba_parola(request):
+    acc = inregistreaza_accesare(request)
+    if not request.user.is_authenticated:
+        return redirect("login")
+    if request.method == "POST":
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            utilizator = form.save()
+            update_session_auth_hash(request, utilizator)
+            return redirect("profil")
+    else:
+        form = PasswordChangeForm(request.user)
+    return render(request, "echipament_fotbal/schimba_parola.html", {"form": form})
+
+def editeaza_date(request):
+    acc = inregistreaza_accesare(request)
+    if not request.user.is_authenticated:
+        return redirect("login")
+    if request.method == "POST":
+        form = EditareForm(request.POST, request.FILES, instance=request.user)
+        if form.is_valid():
+            utilizator = form.save()
+            salveaza_date_sesiune(request, utilizator)
+            return redirect("profil")
+    else:
+        profil = Profil.objects.filter(utilizator=request.user).first()
+        date_initiale = {}
+        if profil:
+            date_initiale = {
+                "echipa_favorita": profil.echipa_favorita,
+                "strada": profil.strada,
+                "marime_preferata": profil.marime_preferata,
+                "cod_postal": profil.cod_postal,
+            }
+        form = EditareForm(instance=request.user, initial=date_initiale)
+    return render(request, "echipament_fotbal/editeaza_date.html", {"form": form})
 
 
 

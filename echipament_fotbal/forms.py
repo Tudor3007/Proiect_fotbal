@@ -66,3 +66,45 @@ class InregistrareForm(UserCreationForm):
 
 class LoginForm(AuthenticationForm):
     ramane_logat = forms.BooleanField(required=False, label="Pastreaza-ma logat o zi" )
+
+
+class EditareForm(forms.ModelForm):
+    echipa_favorita = forms.CharField(max_length=50, required=False)
+    strada = forms.CharField(max_length=100, required=False)
+    marime_preferata = forms.CharField(max_length=10, required=False)
+    cod_postal = forms.CharField(max_length=6, required=False)
+    poza_profil = forms.ImageField(required=False)
+
+    class Meta:
+        model = Utilizator
+        fields=("first_name", "last_name", "email", "telefon", "data_nasterii", "oras", "tara")
+        widgets = {
+            "data_nasterii": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for camp in ["first_name", "last_name", "email", "telefon", "data_nasterii", "oras", "tara"]:
+            self.fields[camp].required = True
+
+    clean_telefon = InregistrareForm.clean_telefon
+    clean_data_nasterii = InregistrareForm.clean_data_nasterii
+    clean_oras = InregistrareForm.clean_oras
+    clean_cod_postal = InregistrareForm.clean_cod_postal
+
+    def save(self):
+        utilizator = super().save()
+        date_profil = {
+            "echipa_favorita": self.cleaned_data["echipa_favorita"],
+            "strada": self.cleaned_data["strada"],
+            "marime_preferata": self.cleaned_data["marime_preferata"],
+            "cod_postal": self.cleaned_data["cod_postal"],
+        }
+        if self.cleaned_data["poza_profil"]:
+            date_profil["poza_profil"] = self.cleaned_data["poza_profil"]
+        are_profil = Profil.objects.filter(utilizator=utilizator).exists()
+        if are_profil or any(date_profil.values()):
+            Profil.objects.update_or_create(utilizator=utilizator, defaults=date_profil)
+        return utilizator
+
+

@@ -31,6 +31,7 @@
                 <li><a href="{% url 'cos_virtual' %}">Cos virtual</a></li>
                 {% if user.is_authenticated %}
                     <li><a href="{% url 'logout' %}">Logout ({{ user.username }})</a></li>
+                    <li><a href="{% url 'profil' %}">Profil</a></li>
                 {% else %}
                     <li><a href="{% url 'inregistrare' %}">Inregistrare</a></li>
                     <li><a href="{% url 'login' %}">Login</a></li>

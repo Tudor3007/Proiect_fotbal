@@ -18,5 +18,8 @@ urlpatterns = [
     path("inregistrare", views.inregistrare, name="inregistrare"),
     path("login", views.login_view, name="login"),
     path("logout", views.logout_view, name="logout"),
+    path("profil", views.profil, name="profil"),
+    path("schimba_parola", views.schimba_parola, name="schimba_parola"),
+    path("editeaza_date", views.editeaza_date, name="editeaza_date"),
 
 ]

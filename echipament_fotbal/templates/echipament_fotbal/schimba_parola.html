@@ -1,0 +1,12 @@
+{% extends "echipament_fotbal/baza.html" %}
+
+{% block titlu %}Schimba Parola{% endblock %}
+
+{% block continut %}
+    <h1>Schimba parola</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit"> Schimba parola </button>
+    </form>
+{% endblock %}

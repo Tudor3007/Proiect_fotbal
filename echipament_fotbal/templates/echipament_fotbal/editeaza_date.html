@@ -1,0 +1,12 @@
+{% extends "echipament_fotbal/baza.html" %}
+
+{% block titlu %} Editeaza date {% endblock %}
+
+{% block continut %}
+    <h1>Editeaza date</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit"> Salveaza </button>
+    </form>
+{% endblock %}

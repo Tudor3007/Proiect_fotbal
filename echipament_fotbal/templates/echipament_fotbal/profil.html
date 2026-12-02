@@ -1,0 +1,33 @@
+{% extends "echipament_fotbal/baza.html" %}
+
+{% block titlu %}Profil{% endblock %}
+
+{% block continut %}
+    <h1>Profilul meu</h1>
+
+    <h2>Date personale</h2>
+    <p>Username: {{ utilizator.username }}</p>
+    <p>Nume: {{ utilizator.nume }} {{ utilizator.prenume }}</p>
+    <p>Email: {{ utilizator.email }}</p>
+    <p>Telefon: {{ utilizator.telefon }}</p>
+    <p>Data nasterii: {{ utilizator.data_nasterii }}</p>
+    <p>Oras: {{ utilizator.oras }}, {{ utilizator.tara }}</p>
+
+    <h2>Date profil</h2>
+    {% if profil %}
+        {% if profil.poza_profil %}
+            <img src="{{ profil.poza_profil }}" alt="Poza profil" width="150">
+        {% endif %}
+        <p>Echipa favorita: {{ profil.echipa_favorita|default:"-" }}</p>
+        <p>Strada: {{ profil.strada|default:"-" }}</p>
+        <p>Marime preferata: {{ profil.marime_preferata|default:"-" }}</p>
+        <p>Cod postal: {{ profil.cod_postal|default:"-" }}</p>
+    {% else %}
+        <p>Nu ai completat inca datele de profil.</p>
+    {% endif %}
+
+    <p>
+        <a href="{% url 'schimba_parola' %}">Schimba parola</a> |
+        <a href="{% url 'editeaza_date' %}">Editeaza datele</a>
+    </p>
+{% endblock %}
